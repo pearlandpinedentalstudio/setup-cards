@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Procedure Setup Cards</title>
+<meta name="claude:search" content="A shared library of dental procedure setups that staff open on any operatory computer. Each setup card lists the instruments, materials and step-by-step room setup for a procedure such as a composite filling or crown prep, with a tickable tray checklist. Anyone on the team can add, edit, duplicate or remove setups. Works like laminated tray cards or a recipe file for the clinic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, quick to read across an operatory.
+   IDEA: the laminated tray-setup card clipped above the sterilization counter.
+   PICTURE: the open card itself — tray checklist, materials, numbered steps.
+   COLOUR and TYPE: white card on deep teal; coral accent for checked/active; Outfit titles, Atkinson Hyperlegible body.
+   LAYOUT: index of cards on the left, the open card large on the right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e7f0ef,#0c1a1c);--side:light-dark(#0f4c4f,#0a2a2d);--sideInk:#e6f3f1;--card:light-dark(#ffffff,#13272a);--ink:light-dark(#122426,#e4efed);--mute:light-dark(#5a6f71,#93abab);--line:light-dark(#d5e2e0,#244145);--acc:#e2574c;--tint:light-dark(#f1f7f6,#183236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.item:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ghost{background:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:var(--sideInk);padding:24px 18px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-size:26px}
+aside .sub{color:#a9cfcb;font-size:14px;margin:-6px 0 0}
+#q{width:100%;min-height:44px;border-radius:10px;border:0;padding:0 14px;background:#ffffff1f;color:#fff}
+#q::placeholder{color:#b9d6d3}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{min-height:34px;padding:0 12px;font-size:14px;background:transparent;color:var(--sideInk);border-color:#ffffff40;border-radius:99px}
+.cats button[aria-pressed=true]{background:var(--sideInk);color:var(--side)}
+.list{display:flex;flex-direction:column;gap:4px;flex:1}
+.item{display:block;text-align:left;width:100%;background:transparent;border:0;color:var(--sideInk);padding:10px 12px;border-radius:10px;min-height:52px;font-weight:400}
+.item b{display:block;font-family:Outfit,sans-serif;font-size:18px;font-weight:600}
+.item small{color:#a9cfcb;font-size:13px}
+.item[aria-current=true]{background:#ffffff1f;box-shadow:inset 4px 0 0 var(--acc)}
+.item:hover{background:#ffffff14}
+#add{width:100%}
+.empty-side{color:#a9cfcb;font-size:15px;padding:8px 4px}
+</style>
+<div class="app">
+<aside>
+  <h1>Setup Cards</h1>
+  <p class="sub">Pearl &amp; Pine · what to set up, and how.</p>
+  <input id="q" type="search" placeholder="Search setups or instruments" aria-label="Search setups">
+  <div class="cats" id="cats"></div>
+  <div class="list" id="list"><p class="empty-side">Loading setups…</p></div>
+  <button id="add" class="pri">+ New setup</button>
+</aside>
+
+<style>
+main{padding:clamp(20px,3.5vw,48px);max-width:1100px;width:100%}
+.card{background:var(--card);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0b3a3d66;overflow:hidden}
+.head{padding:26px clamp(18px,3vw,34px) 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+.head h2{font-size:clamp(30px,4vw,46px)}
+.tag{display:inline-block;font-size:14px;font-weight:700;color:var(--acc);margin-bottom:6px}
+.meta{color:var(--mute);font-size:14px;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+.sec{padding:22px clamp(18px,3vw,34px);border-bottom:1px solid var(--line)}
+.sec h3{font-size:20px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.sec h3 span{font:14px "Atkinson Hyperlegible",sans-serif;color:var(--mute)}
+.tray{border-right:1px solid var(--line)}
+.full{grid-column:1/-1}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer;min-height:44px}
+.chk label:hover{background:var(--tint)}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--side);color:#fff;font:600 16px Outfit,sans-serif}
+.notes{background:var(--tint);border-left:4px solid var(--acc);padding:14px 16px;border-radius:0 10px 10px 0;white-space:pre-wrap;margin:0}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.hint{color:var(--mute);font-size:14px}
+.blank{padding:60px 30px;text-align:center;color:var(--mute)}
+.status{position:fixed;right:16px;bottom:16px;background:var(--side);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.status.on{opacity:1;transform:none}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--tint);padding:10px 14px;border-radius:10px;width:100%}
+</style>
+<main id="main"><div class="card"><div class="blank">Loading…</div></div></main>
+</div>
+
+<style>
+form.edit{padding:22px clamp(18px,3vw,34px);display:grid;gap:18px}
+form.edit label{display:grid;gap:6px;font-weight:700}
+form.edit label small{font-weight:400;color:var(--mute);font-size:14px}
+form.edit input,form.edit textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--tint);color:var(--ink)}
+form.edit input{min-height:44px}
+form.edit textarea{min-height:150px;resize:vertical;line-height:1.5}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.formacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;height:auto}
+  .list{max-height:260px;overflow:auto}
+  .body,.two{grid-template-columns:minmax(0,1fr)}
+  .tray{border-right:0}
+}
+@media print{aside,.acts,.status{display:none}.app{display:block}.card{box-shadow:none}}
+</style>
+<style>
+.photos h3{margin-bottom:10px}
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ptabs button{min-height:38px;border-radius:99px;font-size:15px;padding:0 14px}
+.ptabs button[aria-selected=true]{background:var(--side);color:#fff;border-color:var(--side)}
+.pfig{position:relative;width:100%;min-height:200px;touch-action:auto}
+.pfig.editing{touch-action:none;cursor:crosshair}
+.pfig svg{display:block}
+.pfig .ct{font:700 14px "Atkinson Hyperlegible",system-ui,sans-serif;fill:var(--ink)}
+.pfig .pn{font:700 13px Outfit,system-ui,sans-serif;fill:#fff;pointer-events:none}
+.pfig .pin{cursor:grab}
+.legend{columns:2 220px;margin:14px 0 0;padding-left:24px;font-size:16px}
+.legend li{margin-bottom:4px;break-inside:avoid}
+.legend li::marker{color:var(--acc);font-weight:700}
+.pedit{margin:12px 0;padding-left:28px;display:grid;gap:8px}
+.pedit li{display:flex;gap:8px;align-items:center}
+.pedit li::marker{color:var(--acc);font-weight:700}
+.pedit input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--tint);color:var(--ink)}
+</style>
+<div class="status" id="status" role="status"></div>
+
+<style>
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.modal form{background:var(--card);color:var(--ink);border-radius:16px;padding:24px;width:min(380px,100%);display:grid;gap:14px}
+.modal h3{font-size:22px}
+.modal input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--tint);color:var(--ink);letter-spacing:.2em}
+.modal .err{color:var(--acc);font-size:14px;min-height:1em;margin:0}
+</style>
+<div class="modal" id="pinModal"><form id="pinForm">
+  <h3>Office edit code</h3>
+  <p class="hint" style="margin:0">Enter the code to save changes. This computer will remember it.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Edit code" required>
+  <p class="err" id="pinErr"></p>
+  <div class="formacts"><button type="button" id="pinCancel">Cancel</button><button type="submit" class="pri">Continue</button></div>
+</form></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let setups=[],cur=null,mode='view',cat='All',q='',confirmDel=false,loaded=false,loadErr=false,draft=null;
+const ticks={};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+cur=(location.hash||'').slice(1)||lsGet('cur')||null;
+
+function toast(t){const s=$('#status');s.textContent=t;s.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>s.classList.remove('on'),2400)}
+const lines=t=>String(t||'').split('\n').map(x=>x.replace(/^\s*[-•*]+\s*/,'').replace(/^\s*\d+[.)]\s+/,'').trim()).filter(Boolean);
+const when=ms=>ms?new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+
+function filtered(){
+  const s=q.toLowerCase();
+  return setups.filter(x=>(cat==='All'||x.cat===cat)&&(!s||[x.name,x.cat,...(x.instruments||[]),...(x.materials||[])].join(' ').toLowerCase().includes(s)))
+    .sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.name||'').localeCompare(b.name||''));
+}
+function renderSide(){
+  const cats=['All',...[...new Set(setups.map(x=>x.cat).filter(Boolean))].sort()];
+  $('#cats').innerHTML=cats.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+  const f=filtered();
+  $('#list').innerHTML=!loaded?'<p class="empty-side">Loading setups…</p>':f.length?f.map(x=>`<button type="button" class="item" data-id="${esc(x.id)}" aria-current="${x.id===cur}"><b>${esc(x.name||'Untitled')}</b><small>${esc(x.cat||'')}${x.cat?' · ':''}${(x.instruments||[]).length} items</small></button>`).join(''):`<p class="empty-side">${setups.length?'No setups match.':'No setups yet — add the first one.'}</p>`;
+}
+const getTicks=id=>ticks[id]||(ticks[id]=new Set());
+function renderView(x){
+  const t=getTicks(x.id),ins=x.instruments||[],mat=x.materials||[],total=ins.length+mat.length,done=t.size;
+  const chk=(arr,p)=>arr.map((it,i)=>`<li><label><input type="checkbox" data-k="${p}${i}" ${t.has(p+i)?'checked':''}><span>${esc(it)}</span></label></li>`).join('');
+  return `<div class="card">
+  <div class="head"><div><span class="tag">${esc(x.cat||'Procedure')}</span><h2>${esc(x.name||'Untitled')}</h2>
+  <div class="meta">${x.at?`Updated ${esc(when(x.at))}${x.by?' by '+esc(x.by):''}`:''}</div></div>
+  <div class="acts">${confirmDel?`<div class="confirm">Delete this setup for everyone? <button type="button" class="pri" data-a="del-yes">Delete</button><button type="button" data-a="del-no">Cancel</button></div>`:
+  `<button type="button" class="pri" data-a="edit">Edit</button><button type="button" data-a="dup">Duplicate</button><button type="button" data-a="reset">Clear checks</button><button type="button" class="ghost" data-a="del">Delete</button>`}</div></div>
+  <div class="body">
+   ${photoSec(x)}
+   <div class="sec tray"><h3>Instruments &amp; tray <span>${ins.length}</span></h3>
+    <div class="bar" aria-hidden="true"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
+    ${ins.length?`<ul class="chk">${chk(ins,'i')}</ul>`:'<p class="hint">No instruments listed yet.</p>'}</div>
+   <div class="sec"><h3>Materials <span>${mat.length}</span></h3>
+    ${mat.length?`<ul class="chk">${chk(mat,'m')}</ul>`:'<p class="hint">No materials listed yet.</p>'}
+    <p class="hint" id="prog">${done} of ${total} gathered · checks are just for this computer.</p></div>
+   <div class="sec full"><h3>How to set up</h3>
+    ${(x.steps||[]).length?`<ol class="steps">${x.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>`:'<p class="hint">No steps yet.</p>'}</div>
+   ${x.notes?`<div class="sec full"><h3>Doctor preferences &amp; notes</h3><p class="notes">${esc(x.notes)}</p></div>`:''}
+  </div></div>`;
+}
+function renderEdit(x){
+  const isNew=!x.id;
+  return `<div class="card"><div class="head"><div><span class="tag">${isNew?'New setup':'Editing'}</span><h2>${esc(x.name||'New setup')}</h2></div></div>
+  <form class="edit" id="ef">
+   <div class="two"><label>Procedure name<input name="name" required value="${esc(x.name)}" placeholder="e.g. Crown prep"></label>
+   <label>Category<input name="cat" list="catlist" value="${esc(x.cat)}" placeholder="e.g. Restorative"></label></div>
+   <datalist id="catlist">${[...new Set(setups.map(s=>s.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+   <div class="two"><label>Instruments &amp; tray <small>One per line</small><textarea name="instruments">${esc((x.instruments||[]).join('\n'))}</textarea></label>
+   <label>Materials <small>One per line</small><textarea name="materials">${esc((x.materials||[]).join('\n'))}</textarea></label></div>
+   <label>Setup steps <small>One step per line, in order</small><textarea name="steps">${esc((x.steps||[]).join('\n'))}</textarea></label>
+   <label>Doctor preferences &amp; notes <small>Optional</small><textarea name="notes" style="min-height:90px">${esc(x.notes)}</textarea></label>
+   <label>Your name <small>Optional — shows as "Updated by"</small><input name="by" value="${esc(lsGet('by')||'')}" placeholder="e.g. Maria"></label>
+   <div class="formacts"><button type="button" data-a="cancel">Cancel</button><button type="submit" class="pri">Save for everyone</button></div>
+  </form></div>`;
+}
+function render(){
+  renderSide();
+  const m=$('#main');
+  if(mode==='edit'){m.innerHTML=renderEdit(draft||{});return}
+  const x=setups.find(s=>s.id===cur)||filtered()[0];
+  if(x)cur=x.id;
+  labelEdit=null;draftLab=null;
+  m.innerHTML=x?renderView(x):`<div class="card"><div class="blank">${!loaded?'Loading…':loadErr?'Could not reach the setup list. Check the internet connection and refresh.':'No setups yet. Use “+ New setup” to add your first procedure.'}</div></div>`;
+  afterRender();
+}
+/* ---------- labeled photos ---------- */
+let photoIx={},labelEdit=null;
+function photoSec(x){
+  const ph=x.photos||[];if(!ph.length)return'';
+  const ix=Math.min(photoIx[x.id]||0,ph.length-1),p=ph[ix],ed=labelEdit===ix;
+  return `<div class="sec full photos"><h3>What it looks like <span>${(p.pins||[]).length} labels</span></h3>
+  ${ph.length>1?`<div class="ptabs" role="tablist">${ph.map((q,i)=>`<button type="button" role="tab" data-ptab="${i}" aria-selected="${i===ix}">${esc(q.title||'Photo '+(i+1))}</button>`).join('')}</div>`:''}
+  <div class="pfig${ed?' editing':''}" id="pfig" data-ix="${ix}"></div>
+  ${ed?`<p class="hint">Tap the photo to add a label. Drag a dot to move it. Edit or remove labels below.</p>
+   <ol class="pedit">${(p.pins||[]).map((n,i)=>`<li><input data-pin="${i}" value="${esc(n.t)}" aria-label="Label ${i+1}" placeholder="What is this?"><button type="button" class="ghost" data-pdel="${i}" aria-label="Remove label ${i+1}">Remove</button></li>`).join('')}</ol>
+   <div class="formacts"><button type="button" data-a="lab-cancel">Cancel</button><button type="button" class="pri" data-a="lab-save">Save labels</button></div>`
+   :`<ol class="legend" id="legend"></ol><div class="formacts"><button type="button" class="ghost" data-a="lab-edit">Edit labels</button></div>`}
+  </div>`;
+}
+const NS='http://www.w3.org/2000/svg';
+function wrap(t,n){const w=String(t).split(/\s+/),out=[];let l='';for(const s of w){if((l+' '+s).trim().length>n&&l){out.push(l);l=s}else l=(l+' '+s).trim()}if(l)out.push(l);return out.slice(0,3)}
+function drawFig(){
+  const box=$('#pfig');if(!box)return;const x=setups.find(s=>s.id===cur)||draftLab;if(!x)return;
+  const p=(labelEdit!=null?draftLab:x).photos[+box.dataset.ix];if(!p)return;
+  const W=box.clientWidth,r=(p.h||1)/(p.w||1),pins=p.pins||[],ed=labelEdit!=null;
+  let C=ed?0:Math.min(230,W*0.27),iw=W-2*C,ih=iw*r;
+  if(ih>760){ih=760;iw=ih/r}
+  let ox=(W-iw)/2,callouts=!ed&&ox>=120&&pins.length;
+  if(!callouts&&!ed){iw=W;ih=Math.min(W*r,900);iw=ih/r;ox=(W-iw)/2}
+  const chars=Math.max(10,Math.floor((ox-26)/7.6));
+  const sides={l:[],r:[]};
+  pins.forEach((n,i)=>{const o={i,n,tx:ox+n.x/100*iw,ty:n.y/100*ih};o.lines=wrap(n.t||'?',chars);o.h=o.lines.length*17+10;((n.s?n.s==='l':n.x<50)?sides.l:sides.r).push(o)});
+  let H=ih;
+  if(callouts)for(const k of['l','r']){const a=sides[k].sort((p,q)=>p.ty-q.ty);let y=0;for(const o of a){o.y=Math.max(o.ty-o.h/2,y);y=o.y+o.h+4}
+    if(y>H){let lim=H;for(let j=a.length-1;j>=0;j--){a[j].y=Math.min(a[j].y,lim-a[j].h-4);lim=a[j].y}if(a[0]&&a[0].y<0){const d=-a[0].y;a.forEach(o=>o.y+=d);H=Math.max(H,a[a.length-1].y+a[a.length-1].h)}}}
+  let s=`<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(p.title||'Setup photo')} with labels">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--acc)"/></marker>
+  <clipPath id="pc"><rect x="${ox}" y="0" width="${iw}" height="${ih}" rx="12"/></clipPath></defs>
+  <image href="${esc(p.src)}" x="${ox}" y="0" width="${iw}" height="${ih}" clip-path="url(#pc)" preserveAspectRatio="none" id="pimg"/>`;
+  if(callouts){
+    for(const k of['l','r'])for(const o of sides[k]){
+      const L=k==='l',lx=L?ox-12:ox+iw+12,ly=o.y+o.h/2,ex=L?ox-8:ox+iw+8;
+      s+=`<path d="M${L?lx-2:lx+2},${ly} L${ex},${ly} L${o.tx},${o.ty}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" opacity=".85"/>
+      <path d="M${L?lx-2:lx+2},${ly} L${ex},${ly} L${o.tx},${o.ty}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#ah)"/>
+      <text x="${L?lx-6:lx+6}" y="${o.y+18}" text-anchor="${L?'end':'start'}" class="ct">${o.lines.map((t,j)=>`<tspan x="${L?lx-6:lx+6}" dy="${j?17:0}">${esc(t)}</tspan>`).join('')}</text>`;
+    }
+  }else{
+    pins.forEach((n,i)=>{const cx=ox+n.x/100*iw,cy=n.y/100*ih;
+      s+=`<g class="pin" data-pi="${i}" transform="translate(${cx},${cy})"><circle r="${ed?15:13}" fill="var(--acc)" stroke="#fff" stroke-width="3"/><text y="5" text-anchor="middle" class="pn">${i+1}</text></g>`});
+  }
+  box.innerHTML=s+'</svg>';box.style.height=H+'px';
+  const lg=$('#legend');if(lg){lg.hidden=!!callouts;lg.innerHTML=callouts?'':pins.map(n=>`<li>${esc(n.t||'?')}</li>`).join('')}
+  box._geo={ox,iw,ih};
+}
+let draftLab=null,figRO=null;
+function afterRender(){
+  if(figRO)figRO.disconnect();const b=$('#pfig');if(!b)return;
+  figRO=new ResizeObserver(()=>drawFig());figRO.observe(b);drawFig();
+}
+function pctFromEvent(e){const b=$('#pfig'),g=b._geo,rc=b.getBoundingClientRect();
+  return{x:Math.max(0,Math.min(100,(e.clientX-rc.left-g.ox)/g.iw*100)),y:Math.max(0,Math.min(100,(e.clientY-rc.top)/g.ih*100))}}
+let drag=null;
+$('#main').addEventListener('pointerdown',e=>{
+  if(labelEdit==null)return;const b=e.target.closest('#pfig');if(!b)return;
+  const pins=draftLab.photos[labelEdit].pins||(draftLab.photos[labelEdit].pins=[]);
+  const g=e.target.closest('.pin');
+  if(g){drag=+g.dataset.pi;b.setPointerCapture(e.pointerId);e.preventDefault();return}
+  const c=pctFromEvent(e);if(c.y>=100)return;
+  e.preventDefault();pins.push({x:+c.x.toFixed(1),y:+c.y.toFixed(1),t:''});rerenderLab();setTimeout(()=>{const inp=document.querySelector(`[data-pin="${pins.length-1}"]`);inp&&inp.focus()},0);
+});
+$('#main').addEventListener('pointermove',e=>{if(drag==null)return;const c=pctFromEvent(e),n=draftLab.photos[labelEdit].pins[drag];n.x=+c.x.toFixed(1);n.y=+c.y.toFixed(1);drawFig()});
+$('#main').addEventListener('pointerup',()=>{drag=null});
+$('#main').addEventListener('input',e=>{const i=e.target.dataset?.pin;if(i==null||labelEdit==null)return;draftLab.photos[labelEdit].pins[+i].t=e.target.value});
+function rerenderLab(){const sec=document.querySelector('.photos');if(!sec)return;sec.outerHTML=photoSec(draftLab);afterRender()}
+
+function pick(id){cur=id;mode='view';confirmDel=false;lsSet('cur',id);try{history.replaceState(null,'','#'+id)}catch(e){}render();if(innerWidth<860)$('#main').scrollIntoView({behavior:'smooth'})}
+
+async function load(){
+  try{
+    const r=await fetch('/api/setups',{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();setups=Array.isArray(d.setups)?d.setups:[];loadErr=false;
+  }catch(e){loadErr=true}
+  loaded=true;
+  if(mode==='view'&&!confirmDel)render();else renderSide();
+}
+
+/* edit code prompt */
+let pinResolve=null;
+function askPin(msg){
+  $('#pinErr').textContent=msg||'';$('#pin').value='';$('#pinModal').classList.add('on');$('#pin').focus();
+  return new Promise(r=>pinResolve=r);
+}
+$('#pinForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#pin').value.trim();$('#pinModal').classList.remove('on');pinResolve&&pinResolve(v);pinResolve=null});
+$('#pinCancel').addEventListener('click',()=>{$('#pinModal').classList.remove('on');pinResolve&&pinResolve(null);pinResolve=null});
+
+async function send(method,body,retry){
+  let pin=lsGet('pin')||'';
+  for(let i=0;i<3;i++){
+    const r=await fetch('/api/setups',{method,headers:{'content-type':'application/json','x-edit-code':pin},body:JSON.stringify(body)});
+    if(r.status===401){pin=await askPin(i||pin?'That code didn\'t work. Try again.':'');if(pin==null)return false;continue}
+    if(!r.ok){toast('Could not save — try again');return false}
+    lsSet('pin',pin);return await r.json();
+  }
+  return false;
+}
+
+$('#q').addEventListener('input',e=>{q=e.target.value;renderSide()});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;renderSide()}});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)pick(b.dataset.id)});
+$('#add').addEventListener('click',()=>{draft={};mode='edit';render();$('#ef input[name=name]').focus()});
+$('#main').addEventListener('change',e=>{
+  const k=e.target.dataset?.k;if(!k)return;const t=getTicks(cur);e.target.checked?t.add(k):t.delete(k);
+  const x=setups.find(s=>s.id===cur);if(!x)return;const tot=(x.instruments||[]).length+(x.materials||[]).length;
+  $('.bar i').style.width=(tot?Math.round(t.size/tot*100):0)+'%';$('#prog').textContent=`${t.size} of ${tot} gathered · checks are just for this computer.`;
+});
+$('#main').addEventListener('click',async e=>{
+  const pt=e.target.closest('[data-ptab]');if(pt){photoIx[cur]=+pt.dataset.ptab;render();return}
+  const pd=e.target.closest('[data-pdel]');if(pd&&draftLab){draftLab.photos[labelEdit].pins.splice(+pd.dataset.pdel,1);rerenderLab();return}
+  const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  const x=setups.find(s=>s.id===cur);
+  if(a==='edit'&&x){draft={...x};mode='edit';render()}
+  else if(a==='dup'&&x){draft={...x,id:null,name:x.name+' (copy)'};mode='edit';render()}
+  else if(a==='reset'){ticks[cur]=new Set();render()}
+  else if(a==='del'){confirmDel=true;render()}
+  else if(a==='del-no'){confirmDel=false;render()}
+  else if(a==='del-yes'&&x){const ok=await send('DELETE',{id:x.id});confirmDel=false;if(ok){setups=setups.filter(s=>s.id!==x.id);cur=null;toast('Deleted')}render()}
+  else if(a==='cancel'){mode='view';draft=null;render()}
+  else if(a==='lab-edit'&&x){draftLab=JSON.parse(JSON.stringify(x));labelEdit=+($('#pfig').dataset.ix);rerenderLab()}
+  else if(a==='lab-cancel'){render()}
+  else if(a==='lab-save'&&draftLab){const d=draftLab;d.photos.forEach(p=>p.pins=(p.pins||[]).filter(n=>String(n.t).trim()));
+    const res=await send('POST',{setup:{...d,by:lsGet('by')||d.by||''}});
+    if(res&&res.setup){const i=setups.findIndex(s=>s.id===res.setup.id);setups[i]=res.setup;toast('Labels saved');render()}}
+});
+$('#main').addEventListener('submit',async e=>{
+  e.preventDefault();const f=new FormData(e.target);const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+  const by=String(f.get('by')||'').trim();lsSet('by',by);
+  const setup={id:draft?.id||null,name:String(f.get('name')).trim(),cat:String(f.get('cat')||'').trim(),instruments:lines(f.get('instruments')),materials:lines(f.get('materials')),steps:lines(f.get('steps')),notes:String(f.get('notes')||'').trim(),by,photos:draft?.photos||[]};
+  const res=await send('POST',{setup});btn.disabled=false;
+  if(res&&res.setup){const i=setups.findIndex(s=>s.id===res.setup.id);i<0?setups.push(res.setup):setups[i]=res.setup;cur=res.setup.id;lsSet('cur',cur);mode='view';draft=null;toast('Saved for everyone');render()}
+});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur)pick(h)});
+
+render();load();
+setInterval(()=>{if(mode==='view'&&!confirmDel&&labelEdit==null&&document.visibilityState==='visible')load()},30000);
+}
+</script>
+</body>
+</html>
